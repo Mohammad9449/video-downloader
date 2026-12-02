@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منزّل الفيديو</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <main class="card">
+        <h1>⬇️ منزّل الفيديو والصوت</h1>
+        <p class="subtitle">الصق رابط من يوتيوب، فيسبوك، إنستقرام، أو تويتر</p>
+
+        <label for="url">الرابط</label>
+        <input id="url" type="text" placeholder="https://..." autocomplete="off" />
+
+        <label for="mode">نوع التحميل</label>
+        <select id="mode">
+            <option value="video">فيديو (MP4)</option>
+            <option value="audio">صوت (MP3)</option>
+        </select>
+
+        <button id="btn" onclick="download()">تحميل</button>
+
+        <div id="status" class="status"></div>
+        <div id="result" class="result"></div>
+    </main>
+
+    <script>
+        async function download() {
+            const url = document.getElementById('url').value.trim();
+            const mode = document.getElementById('mode').value;
+            const btn = document.getElementById('btn');
+            const status = document.getElementById('status');
+            const result = document.getElementById('result');
+
+            result.innerHTML = '';
+            if (!url) {
+                status.textContent = 'حط رابط أولاً';
+                status.className = 'status error';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'جاري التحميل...';
+            status.textContent = 'قد يأخذ وقت حسب حجم الملف، استنى شوي';
+            status.className = 'status loading';
+
+            try {
+                const res = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, mode })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || 'فشل التحميل');
+                }
+
+                const data = await res.json();
+                status.textContent = 'تم التحميل بنجاح!';
+                status.className = 'status success';
+                result.innerHTML = `<a href="${data.file_url}" download>⬇ اضغط لتحميل الملف</a>`;
+            } catch (e) {
+                status.textContent = 'خطأ: ' + e.message;
+                status.className = 'status error';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'تحميل';
+            }
+        }
+    </script>
+</body>
+</html>
